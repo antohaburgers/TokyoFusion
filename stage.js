@@ -399,7 +399,7 @@ export function build(s, v = 0, q = 1, color = 0) {
     return actor(
       p,
       (j - (back ? front : 0) - (count - 1) / 2) *
-        (back && count === 2 ? 3.9 : 2.13),
+        (back && count === 2 ? 5.65 : 2.13),
       back ? -1.35 : 0.54,
     );
   });
@@ -430,7 +430,8 @@ export function animate(now, clock, beat, playing) {
       ? Math.max(4.65, 3 / camera.aspect)
       : Math.max(
           live ? 9 : 7.7,
-          ([0, 2, 4, 5, 5.1, 5.6, 6, 7.3, 7.3][actors.length] / camera.aspect) *
+          ([0, 2, 4, 5, 5.85, 5.6, 6, 7.3, 7.3][actors.length] /
+            camera.aspect) *
             2,
         ));
   let x = close ? a.root.position.x : 0,

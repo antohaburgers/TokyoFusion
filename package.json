@@ -1,8 +1,9 @@
 {
   "type": "module",
   "scripts": {
-    "build": "vite build --target esnext --base=./",
-    "dev": "vite"
+    "build": "node build.mjs",
+    "dev": "vite --open /studio.html",
+    "publish:pages": "node build.mjs --publish"
   },
   "dependencies": {
     "fflate": "^0.8.4",

@@ -118,7 +118,7 @@ function sample(c, p, e) {
         (i === 8 ? 0.08 * low : 0.14 * sin(5 * a));
     x[j] = v * attack * (art === "mute" ? exp(-28 * t) : 1);
   }
-  if (cache.size > 150) cache.delete(cache.keys().next().value);
+  if (cache.size > 180) cache.delete(cache.keys().next().value);
   cache.set(key, b);
   return b;
 }

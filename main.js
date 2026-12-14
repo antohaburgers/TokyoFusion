@@ -91,7 +91,7 @@ let s = D.s,
   rec,
   stream,
   liveAudio = new Audio(),
-  jamOrigin;
+  jamCounter = 0;
 const person = () => s.team[pi],
   section = () => s.blocks[bi],
   time = (t) =>
@@ -164,6 +164,8 @@ async function run(t = 0, cycle = false, freestyle = false) {
   ui();
 }
 function change(fn, { model = false, gen = false } = {}) {
+  preview?.dispose();
+  preview = null;
   let t = cursor();
   remember();
   fn();
@@ -176,6 +178,8 @@ function change(fn, { model = false, gen = false } = {}) {
   ui();
 }
 function loadSong(song, keep = false) {
+  preview?.dispose();
+  preview = null;
   if (!keep) halt();
   s = copy(song);
   bi = pi = bar = 0;
@@ -218,7 +222,7 @@ function tick() {
   let t = cursor(),
     end = loop ? sc.starts[bi] + section().n * steps(s) : sc.total;
   if (jam && t > sc.total - steps(s)) {
-    let j = s.blocks.length,
+    let j = ++jamCounter,
       b = block(
         j % 4 === 0
           ? 1
@@ -227,11 +231,16 @@ function tick() {
             : 4 + family(s.team[j % s.team.length].i),
       );
     b.seed = id();
+    if (b.k >= 4 && b.k <= 8) b.who = s.team[j % s.team.length].id;
     s.blocks.push(b);
     generate(s, null, b);
     sc = score(s);
     end = sc.total;
-    if (j > 16) {
+    if (
+      sc.total * sec(s) > 150 &&
+      s.blocks.length > 2 &&
+      (sc.total - s.blocks[0].n * steps(s)) * sec(s) > 125
+    ) {
       let drop = s.blocks.shift(),
         delta = drop.n * steps(s);
       base += delta * sec(s);
@@ -309,7 +318,11 @@ $("#seek").oninput = (e) => {
   if (playing) startAt(pos);
 };
 $("#fold").onclick = () => {
-  document.body.classList.remove("full");
+  if (document.body.classList.contains("full")) {
+    document.body.classList.remove("full");
+    document.exitFullscreen?.().catch(() => {});
+    return;
+  }
   document.body.classList.toggle("fold");
 };
 $("#save").onclick = () => {
@@ -493,7 +506,7 @@ function compose() {
             ui();
           } else {
             remember();
-            jamOrigin = copy(s);
+            jamCounter = 0;
             run(0, false, true);
           }
         },
@@ -849,7 +862,18 @@ function roll() {
       ui();
     }
   }
-  let smart = dr ? pitches : [0, 1, 2, 4, 5, 6, 8, 9].map((n) => h.at(n) + 12);
+  let smart = dr ? pitches : [0, 1, 2, 4, 5, 6, 8, 9];
+  function smartKey(n) {
+    if (dr) return n;
+    let t = cursor(),
+      j = locationAt(t);
+    return (
+      (playing
+        ? harmony(s, s.blocks[j], Math.floor((t - sc.starts[j]) / size))
+        : h
+      ).at(n) + 12
+    );
+  }
   let gridHTML = pitches
     .map((n, j) => {
       let notes = a.filter((e) => inBar(e) && e.n === n);
@@ -989,7 +1013,11 @@ function roll() {
       ),
       '<div class="keys">' +
         smart
-          .map((n) => btn(dr ? n : keys[n % 12], () => sound(n, record)))
+          .map((n) =>
+            btn(dr ? n : "♪ " + (smart.indexOf(n) + 1), () =>
+              sound(smartKey(n), record),
+            ),
+          )
           .join("") +
         "</div>",
     ) +
@@ -1014,7 +1042,7 @@ function roll() {
             },
           ),
     ) +
-    '<p>Нажми на ячейку, чтобы добавить или убрать ноту. Для замены выбери новую длину и поставь ноту заново. При записи клавиши следуют выбранному такту.</p><div class="scroll"><div class="roll" style="grid-template-columns:52px repeat(' +
+    '<p>Нажми на ячейку, чтобы добавить или убрать ноту. Для замены выбери новую длину и поставь ноту заново. При записи клавиши следуют текущему аккорду.</p><div class="scroll"><div class="roll" style="grid-template-columns:52px repeat(' +
     size +
     ',27px)">' +
     gridHTML +
@@ -1186,6 +1214,7 @@ async function importFile(file) {
     if (data.s) {
       if (!confirm("Заменить коллекцию резервной копией?")) return;
       for (let l of data.live) {
+        if (!/^data:(audio|video)\//.test(l.blob)) throw Error();
         let r = await fetch(l.blob);
         l.blob = await r.blob();
       }
