@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#19192b" />
+    <title>Tokyo Fusion ’86</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon.png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><i></i>TOKYO FUSION <em>’86</em></strong>
+      <nav id="nav"></nav>
+    </header>
+    <main>
+      <section>
+        <canvas id="stage"></canvas>
+        <div id="cam"></div>
+        <div id="badge"></div>
+      </section>
+      <div id="deck">
+        <div id="song"></div>
+        <button id="play">▶ Играть</button><button id="stop">■</button>
+        <div id="clock"></div>
+        <input
+          id="seek"
+          type="range"
+          min="0"
+          max="1000"
+          value="0"
+          aria-label="Позиция"
+        /><button id="save">Сохранить</button><button id="fold">⌄</button>
+      </div>
+      <aside>
+        <nav id="tabs"></nav>
+        <article></article>
+      </aside>
+    </main>
+    <output></output>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
