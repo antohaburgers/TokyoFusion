@@ -445,3 +445,15 @@ output {
     display: none;
   }
 }
+@media (max-width: 600px) {
+  #tabs {
+    scrollbar-width: thin;
+    scrollbar-color: #60617c #242438;
+  }
+  #tabs button {
+    padding-inline: 7px;
+  }
+  #tabs button:last-child {
+    color: #ffcb83;
+  }
+}

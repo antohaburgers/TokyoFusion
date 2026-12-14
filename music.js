@@ -178,7 +178,7 @@ export function generate(s, only, section) {
           : b.k - 4 === f || (b.k === 9 && (a % 2 ? f === 1 : p === leader));
         let end = b.k === 11 && a === b.n - 1,
           fill = a % 4 === 3 || a === b.n - 1;
-        let intensity = (s.energy + p.power) / 200,
+        let intensity = ((s.energy + p.power) / 200) * (b.dynamics ?? 1),
           skill = (s.complex + p.skill) / 200,
           im = (s.improv + p.imp) / 200;
         let group =

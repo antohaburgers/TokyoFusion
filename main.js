@@ -231,6 +231,7 @@ function tick() {
             : 4 + family(s.team[j % s.team.length].i),
       );
     b.seed = id();
+    b.dynamics = [0.82, 1, 1.14, 0.94][j % 4];
     if (b.k >= 4 && b.k <= 8) b.who = s.team[j % s.team.length].id;
     s.blocks.push(b);
     generate(s, null, b);
@@ -270,7 +271,11 @@ function tick() {
     if (when > ctx.currentTime + 0.21 || e.t >= end) break;
     if (when >= ctx.currentTime - 0.08) {
       mix.play(e, Math.max(when, ctx.currentTime));
-      if (!s.team[e.i].mute) stage?.hit(e.i, e, when);
+      if (
+        !s.team[e.i].mute &&
+        (!s.team.some((p) => p.solo) || s.team[e.i].solo)
+      )
+        stage?.hit(e.i, e, when);
     }
     index++;
   }
@@ -290,8 +295,7 @@ function frame(now) {
     ch.label +
     "  •  " +
     s.bpm;
-  if (document.activeElement !== $("#seek"))
-    $("#seek").value = (1000 * t) / sc.total;
+  if (!$("#seek").matches(":active")) $("#seek").value = (1000 * t) / sc.total;
   if (mix)
     document.querySelectorAll("meter").forEach((m, i) => {
       let data = new Float32Array(256);
@@ -456,6 +460,21 @@ function historyStep(from, to) {
   loadSong(from.pop());
   if (was) startAt(t);
 }
+function beginJam() {
+  remember();
+  jamCounter = 0;
+  if (s.team.some((p) => p.lock)) {
+    run(0, false, true);
+    return;
+  }
+  D.songs.push(copy(s));
+  let song = copy(s);
+  song.title = s.title + " · Джем";
+  song.blocks = [block(1, 4)];
+  generate(song);
+  loadSong(song);
+  run(0, false, true);
+}
 function compose() {
   function setting(name, k, options, min, max) {
     return field(
@@ -505,9 +524,7 @@ function compose() {
             halt();
             ui();
           } else {
-            remember();
-            jamCounter = 0;
-            run(0, false, true);
+            beginJam();
           }
         },
         jam,
@@ -818,6 +835,7 @@ function arrange() {
       btn("Переиграть блок", () =>
         change(() => {
           b.seed = id();
+          b.dynamics = [0.82, 1, 1.14, 0.94][j % 4];
           generate(s, null, b);
         }),
       ),
@@ -1370,7 +1388,7 @@ async function tape() {
   mix?.out.connect(stream);
   let chunks = [],
     name = s.band + " Live " + (D.live.length + 1),
-    r = (rec = new MediaRecorder(stream));
+    r = (rec = new MediaRecorder(stream.stream));
   r.ondataavailable = (e) => chunks.push(e.data);
   r.onstop = () => {
     D.live.push({ name, blob: new Blob(chunks, { type: r.mimeType }) });
@@ -1414,7 +1432,7 @@ function concert() {
           s.blocks.splice(j + 1, 0, copy(s.blocks[j]));
         }),
       ),
-      btn("Джем", () => run(0, false, true)),
+      btn("Джем", beginJam),
       btn("− 5", () => change(() => (s.bpm = Math.max(55, s.bpm - 5)))),
       btn("+ 5", () => change(() => (s.bpm = Math.min(195, s.bpm + 5)))),
     ) +
@@ -1650,4 +1668,7 @@ import("./stage")
     console.error(e);
     toast("3D недоступно. Проверь WebGL 2");
   });
-if (import.meta.env.PROD) navigator.serviceWorker?.register("./sw.js");
+if (import.meta.env.PROD)
+  navigator.serviceWorker
+    ?.register("./sw.js")
+    .catch(() => toast("Офлайн-режим недоступен. Студия работает онлайн."));

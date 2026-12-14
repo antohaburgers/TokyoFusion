@@ -1,34 +1,34 @@
-const key = "tf86-1";
+const key = "tf86-2";
 self.oninstall = (e) =>
   e.waitUntil(
     (async () => {
-      let c = await caches.open(key),
-        r = await fetch("./"),
-        html = await r.text();
-      await c.addAll([
-        "./",
-        "./icon.png",
-        "./app.webmanifest",
-        ...Array.from(
-          html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g),
-          (m) => m[1],
-        ),
-      ]);
+      const c = await caches.open(key);
+      await c.addAll(["./", "./icon.png", "./app.webmanifest"]);
       await self.skipWaiting();
     })(),
   );
 self.onactivate = (e) => e.waitUntil(self.clients.claim());
 self.onfetch = (e) => {
-  if (e.request.method === "GET")
-    e.respondWith(
-      fetch(e.request)
-        .then(async (r) => {
-          if (r.ok) (await caches.open(key)).put(e.request, r.clone());
-          return r;
-        })
-        .catch(
-          async () =>
-            (await caches.match(e.request)) || (await caches.match("./")),
-        ),
-    );
+  if (
+    e.request.method !== "GET" ||
+    !e.request.url.startsWith(self.registration.scope)
+  )
+    return;
+  e.respondWith(
+    fetch(e.request)
+      .then(async (r) => {
+        if (r.ok) {
+          let c = await caches.open(key);
+          await c.put(e.request, r.clone()).catch(() => {});
+        }
+        return r;
+      })
+      .catch(
+        async () =>
+          (await caches.match(e.request)) ||
+          (e.request.mode === "navigate"
+            ? await caches.match("./")
+            : Response.error()),
+      ),
+  );
 };
