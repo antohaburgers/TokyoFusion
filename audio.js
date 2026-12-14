@@ -1,8 +1,25 @@
-import { start, getContext } from "tone";
+import { mtof } from "tone/build/esm/core/type/Conversions.js";
 import { sec, score, rand } from "./music";
+let device;
+// Use the browser's native graph for playback, just like the offline renderer.
+// Create and resume it inside the user gesture, including after iOS interruptions.
 export async function unlock() {
-  await start();
-  return getContext().rawContext;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+  } catch {}
+  if (!device || device.state === "closed") {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    device = new Context({ latencyHint: "interactive" });
+  }
+  if (device.state !== "running") {
+    const ready = device.resume();
+    const prime = device.createBufferSource();
+    prime.buffer = device.createBuffer(1, 1, device.sampleRate);
+    prime.connect(device.destination);
+    prime.start();
+    await ready;
+  }
+  return device;
 }
 const cache = new Map(),
   rate = 32000,
@@ -19,7 +36,7 @@ function sample(c, p, e) {
     b = c.createBuffer(1, Math.floor(rate * len), rate),
     x = b.getChannelData(0),
     R = rand(n + 86);
-  let freq = 440 * 2 ** ((n - 69) / 12),
+  let freq = mtof(n),
     phase = 0,
     prev = 0,
     low = 0,

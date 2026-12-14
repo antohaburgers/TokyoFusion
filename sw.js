@@ -3,7 +3,7 @@ self.oninstall = (e) =>
   e.waitUntil(
     (async () => {
       const c = await caches.open(key);
-      await c.addAll([...["./assets/music-OdbpdOVO.js","./assets/stage-cD2lI_dt.js","./assets/studio-BcwYBl6-.js","./assets/studio-CPxKHdB4.css"],"./", "./icon.png", "./app.webmanifest"]);
+      await c.addAll([...["./assets/music-OdbpdOVO.js","./assets/stage-cD2lI_dt.js","./assets/studio-CPxKHdB4.css","./assets/studio-Dsq7dUBU.js"],"./", "./icon.png", "./app.webmanifest"]);
       await self.skipWaiting();
     })(),
   );
